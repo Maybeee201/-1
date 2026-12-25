@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>韩语选择题练习（原序+中文翻译）</title>
+    <style>
+        body { font-family: 'Malgun Gothic', 'PingFang SC', sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 850px; margin: 0 auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #7f8c8d; font-size: 0.95em; margin-bottom: 25px; }
+        .section-title { font-size: 1.15em; font-weight: bold; color: #2980b9; border-left: 4px solid #2980b9; padding-left: 10px; margin: 30px 0 15px 0; }
+        .question { margin-bottom: 20px; padding: 16px; border-radius: 8px; background: #f9fbfd; border: 1px solid #e1e8ed; }
+        .q-text { font-size: 1.1em; margin-bottom: 12px; font-weight: 500; line-height: 1.6; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 550px) { .options { grid-template-columns: 1fr; } }
+        .option { padding: 10px 15px; background: white; border: 1px solid #dce4ec; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; user-select: none; }
+        .option:hover { background: #ebf5fb; border-color: #3498db; }
+        .option input { margin-right: 10px; cursor: pointer; }
+        .option.selected { background: #d6eaf8; border-color: #2980b9; font-weight: bold; }
+        .option.correct { background: #d4edda; border-color: #28a745; color: #155724; font-weight: bold; }
+        .option.wrong { background: #f8d7da; border-color: #dc3545; color: #721c24; font-weight: bold; }
+        .option-label { font-weight: bold; margin-right: 6px; color: #2c3e50; }
+        .option.correct .option-label { color: #155724; }
+        .option.wrong .option-label { color: #721c24; }
+        .translation-box { margin-top: 12px; padding: 10px 14px; background: #eef7fa; border-left: 4px solid #3498db; border-radius: 4px; font-size: 0.95em; color: #2c3e50; display: none; line-height: 1.6; }
+        .translation-box.show { display: block; }
+        .translation-label { font-weight: bold; color: #2980b9; margin-right: 5px; }
+        .btn-submit { display: block; width: 100%; padding: 15px; font-size: 1.2em; background-color: #2980b9; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 30px; transition: background 0.3s; font-weight: bold; }
+        .btn-submit:hover { background-color: #1f618d; }
+        .btn-reset { display: block; width: 100%; padding: 12px; font-size: 1em; background-color: #95a5a6; color: white; border: none; border-radius: 8px; cursor: pointer; margin-top: 10px; transition: background 0.3s; }
+        .btn-reset:hover { background-color: #7f8c8d; }
+        .result-box { margin-top: 20px; padding: 20px; text-align: center; font-size: 1.2em; border-radius: 8px; display: none; }
+        .score-display { font-weight: bold; color: #2980b9; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>韩语选择题练习</h1>
+    <div class="subtitle">💡 选项顺序完全按原图；提交答案后每道题下方会显示对应的中文翻译</div>
+    <form id="quizForm">
+        <div id="questionsContainer"></div>
+        <button type="button" class="btn-submit" onclick="checkAnswers()">提交答案</button>
+        <button type="button" class="btn-reset" onclick="resetQuiz()">重置重做</button>
+    </form>
+    <div id="resultBox" class="result-box"></div>
+</div>
+
+<script>
+    const questionGroups = [
+        {
+            title: "2. 请选择适当的单词填空（第一组）",
+            questions: [
+                { text: "1) 오늘은 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 첫날입니다.", options: ["한국", "수업", "유학생", "선생님"], answer: "수업", translation: "今天是上课的第一天。" },
+                { text: "2) 저는 중국 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )입니다.", options: ["내일", "학교", "유학생", "방문"], answer: "유학생", translation: "我是中国留学生。" },
+                { text: "3) ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 뵙겠습니다. 양메이라고 합니다. 중국 산동대학교에 다닙니다.", options: ["처음", "정말", "어서", "많이"], answer: "처음", translation: "初次见面。我叫杨梅。就读于中国山东大学。" },
+                { text: "4) 만나서 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )습니다. 잘 부탁합니다.", options: ["괜찮", "반갑", "있", "묻"], answer: "반갑", translation: "见到你很高兴。请多关照。" },
+                { text: "5) 저는 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 한국외국어대학교 학생입니다.", options: ["지금", "내일", "요즘", "언제"], answer: "지금", translation: "我现在是韩国外国语大学的学生。" }
+            ]
+        },
+        {
+            title: "2. 请选择适当的单词填空（第二组）",
+            questions: [
+                { text: "1) ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )는 강의실이 아니에요. 저기가 강의실이에요.", options: ["어디", "여기", "이쪽", "저쪽"], answer: "여기", translation: "这里不是教室。那里才是教室。" },
+                { text: "2) 양메이 씨는 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )에 가요. 영어 수업이 있어요.", options: ["식당", "교정", "교실", "기숙사"], answer: "교실", translation: "杨梅去教室。有英语课。" },
+                { text: "3) 저는 지금 수업이 있어요. ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 봐요.", options: ["많이", "처음", "이따", "어서"], answer: "이따", translation: "我现在有课。晚点再见吧。" },
+                { text: "4) 저는 한국 사람이 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ). 저는 중국 사람이에요.", options: ["예요", "예요", "아니에요", "아니에요"], answer: "아니에요", translation: "我不是韩国人。我是中国人。" },
+                { text: "5) 우리의 강의실은 306호예요. 305호가 아니에요. ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )합시다.", options: ["부탁", "주의", "식사", "감사"], answer: "부탁", translation: "我们的教室是306号。不是305号。请多关照（拜托了）。" }
+            ]
+        },
+        {
+            title: "2. 请选择适当的单词填空（第三组）",
+            questions: [
+                { text: "1) 저는 이따 수업이 있어요. ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )이 없어요.", options: ["강의", "시간", "교실", "수업"], answer: "시간", translation: "我等会儿有课。没有时间。" },
+                { text: "2) 서울에서 부산까지 5시간쯤 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ).", options: ["있어요", "시작해요", "걸려요", "없어요"], answer: "걸려요", translation: "从首尔到釜山大约需要5个小时。" },
+                { text: "3) 헤럴드는 오전 9시에 수업이 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ).", options: ["있어요", "시작해요", "가요", "입니다"], answer: "시작해요", translation: "哈罗德上午9点开始上课。" },
+                { text: "4) 양메이는 저녁에 한국어 2시간, 영어 1시간, ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 3시간을 공부합니다.", options: ["몇", "모두", "쯤", "많이"], answer: "모두", translation: "杨梅晚上学韩语2小时、英语1小时，一共学习3小时。" },
+                { text: "5) 저는 오전부터 오후까지 수업이 있어요. 많이 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ).", options: ["힘들어요", "걸려요", "시작해요", "가요"], answer: "힘들어요", translation: "我从上午到下午都有课。很累。" }
+            ]
+        }
+    ];
+
+    const circleNums = ["①", "②", "③", "④"];
+    let currentQuestions = [];
+
+    function renderQuiz() {
+        const container = document.getElementById('questionsContainer');
+        container.innerHTML = '';
+        currentQuestions = [];
+        let qIndex = 0;
+
+        questionGroups.forEach((group, gIdx) => {
+            const sectionTitle = document.createElement('div');
+            sectionTitle.className = 'section-title';
+            sectionTitle.textContent = group.title;
+            container.appendChild(sectionTitle);
+
+            group.questions.forEach((q) => {
+                qIndex++;
+                const questionId = `q_${gIdx}_${qIndex}`;
+
+                const qDiv = document.createElement('div');
+                qDiv.className = 'question';
+
+                const qText = document.createElement('div');
+                qText.className = 'q-text';
+                qText.innerHTML = q.text;
+                qDiv.appendChild(qText);
+
+                const optionsDiv = document.createElement('div');
+                optionsDiv.className = 'options';
+
+                q.options.forEach((optText, optIdx) => {
+                    const label = document.createElement('label');
+                    label.className = 'option';
+
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = questionId;
+                    radio.value = optText;
+
+                    const labelSpan = document.createElement('span');
+                    labelSpan.className = 'option-label';
+                    labelSpan.textContent = circleNums[optIdx];
+
+                    const textSpan = document.createElement('span');
+                    textSpan.textContent = optText;
+
+                    label.appendChild(radio);
+                    label.appendChild(labelSpan);
+                    label.appendChild(textSpan);
+
+                    radio.addEventListener('change', function() {
+                        optionsDiv.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+                        label.classList.add('selected');
+                    });
+
+                    optionsDiv.appendChild(label);
+                });
+
+                qDiv.appendChild(optionsDiv);
+
+                const transDiv = document.createElement('div');
+                transDiv.className = 'translation-box';
+                transDiv.innerHTML = `<span class="translation-label">中文意思：</span>${q.translation}`;
+                qDiv.appendChild(transDiv);
+
+                container.appendChild(qDiv);
+
+                currentQuestions.push({ element: qDiv, answerText: q.answer, transElement: transDiv });
+            });
+        });
+
+        document.getElementById('resultBox').style.display = 'none';
+    }
+
+    function checkAnswers() {
+        let score = 0;
+        let total = currentQuestions.length;
+        let allAnswered = true;
+
+        currentQuestions.forEach((item) => {
+            const qDiv = item.element;
+            const selected = qDiv.querySelector('input:checked');
+            const correctAnswer = item.answerText;
+
+            qDiv.querySelectorAll('.option').forEach(opt => opt.classList.remove('correct', 'wrong'));
+            item.transElement.classList.add('show');
+
+            if (!selected) {
+                allAnswered = false;
+                return;
+            }
+
+            const selectedOption = selected.closest('.option');
+            if (selected.value === correctAnswer) {
+                score++;
+                selectedOption.classList.add('correct');
+            } else {
+                selectedOption.classList.add('wrong');
+                qDiv.querySelectorAll('input').forEach(inp => {
+                    if (inp.value === correctAnswer) {
+                        inp.closest('.option').classList.add('correct');
+                    }
+                });
+            }
+        });
+
+        if (!allAnswered) {
+            alert("请先完成所有题目！");
+        }
+
+        const resultBox = document.getElementById('resultBox');
+        resultBox.style.display = 'block';
+        resultBox.innerHTML = `您答对了 <span class="score-display">${score}</span> / ${total} 题！`;
+        resultBox.style.backgroundColor = score === total ? '#d4edda' : '#fff3cd';
+        resultBox.style.color = score === total ? '#155724' : '#856404';
+        resultBox.style.border = score === total ? '1px solid #c3e6cb' : '1px solid #ffeeba';
+    }
+
+    function resetQuiz() {
+        renderQuiz();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    renderQuiz();
+</script>
+</body>
+</html>
